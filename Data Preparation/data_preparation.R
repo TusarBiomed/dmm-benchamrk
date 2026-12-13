@@ -1,61 +1,68 @@
-# Quantification import and pseudo-bulk mixtures (PDAC vs IPMN).
 
-source("setup.R")
-library(tximeta)
-library(SummarizedExperiment)
-library(dplyr)
-library(rBeta2009)
-
-load("data/refProf.RData")
-sar <- read.csv("data/fullTab.csv")
-
-sel <- sar %>%
-  filter(condition %in% c("IPMN", "PDAC"), cell.type %in% c("Monocyte", "LDN")) %>%
-  arrange(condition)
-
-names_ <- gsub(" ", "_", sel$Source.Name)
-coldata_IPPD <- data.frame(
-  files = file.path("data/quant", sel$condition, names_, "quant.sf"),
-  names = names_,
-  class = sel$condition
-)
-stopifnot(all(file.exists(coldata_IPPD$files)))
-
-se  <- tximeta(coldata_IPPD)
-gse <- summarizeToGene(se)
-
-# Same genes in the same order as the reference profile
-gCountsIPPD <- round(assay(gse, "counts"))[rownames(refProf), ]
-
-# Keep individuals that have both cell types
-subGroup <- sel %>%
-  mutate(Source.Name = gsub(" ", "_", Source.Name)) %>%
-  group_by(individual) %>%
-  filter(all(c("Monocyte", "LDN") %in% cell.type)) %>%
-  ungroup()
-
-# Mix the two pure profiles of each individual with random proportions
-set.seed(SEED)
-individuals <- unique(subGroup$individual)
-true_prop   <- matrix(NA_real_, 2, length(individuals),
-                      dimnames = list(CELL_TYPES, individuals))
-IPPD_counts <- matrix(NA_real_, nrow(gCountsIPPD), length(individuals),
-                      dimnames = list(rownames(gCountsIPPD), individuals))
-
-for (pid in individuals) {
-  own <- subGroup[subGroup$individual == pid, ]
-  ids <- own$Source.Name[match(c("Monocyte", "LDN"), own$cell.type)]
-  p   <- as.numeric(rdirichlet(1, c(1, 1)))
-  pure <- gCountsIPPD[, ids]
-  cpm  <- sweep(pure, 2, colSums(pure), "/")
-  IPPD_counts[, pid] <- round(as.vector(cpm %*% p) * 2e7)
-  true_prop[, pid]   <- p
+# Load the reference data
+load_reference <- function(ref_path = "~/ctDyn/refProf.RData",
+                           tab_path = "~/ctDyn/fullTab.csv") {
+  env <- new.env()
+  
+  load(ref_path, envir = env)
+  
+  sar <- read.csv(tab_path, stringsAsFactors = FALSE)
+  list(refProf = env$refProf, sar = sar)
 }
 
-modelDat <- data.frame(
-  pid   = individuals,
-  class = subGroup$condition[match(individuals, subGroup$individual)]
-)
+# Build coldata for PDAC + IPMN (monocytes and LDN only)
 
-save(gCountsIPPD, IPPD_counts, true_prop, modelDat, subGroup, coldata_IPPD,
-     refProf, file = PSEUDO_FILE)
+build_coldata <- function(sar, root = "/home/tusar/ctDyn") {
+  pick <- function(cond) {
+    
+    ids <- sar$Source.Name[
+      
+      (sar$condition == cond & sar$cell.type == "Monocyte") |
+        (sar$condition == cond & sar$cell.type == "LDN")
+    ]
+    
+    ids <- gsub("\\ ", "_", ids)
+    
+    data.frame(
+      files = file.path(root, paste0("Quant", cond), ids, "quant.sf"),
+      names = ids,
+      class = cond,
+      stringsAsFactors = FALSE
+    )
+    
+  }
+  
+  rbind(pick("IPMN"), pick("PDAC"))
+}
+
+# Quantify with tximeta and aggregate to gene level, restricted to refProf genes
+
+quantify_gene_counts <- function(coldata, refProf) {
+  require_pkg("tximeta")
+  require_pkg("SummarizedExperiment")
+  
+  se     <- tximeta::tximeta(coldata)
+  
+  gse    <- tximeta::summarizeToGene(se)
+  
+  counts <- round(SummarizedExperiment::assay(gse, 1))
+  
+  counts[rownames(counts) %in% rownames(refProf), 
+         , drop = FALSE]
+}
+
+library(dplyr)
+
+# Filter paired samples (Monocyte + LDN both present)
+
+filter_paired_samples <- function(sar, conds = c("IPMN", "PDAC")) {
+
+  sar %>%
+    filter(
+      condition %in% conds,
+      cell.type %in% c("Monocyte", "LDN")
+    ) %>%
+    group_by(individual) %>%
+    filter(all(c("Monocyte", "LDN") %in% cell.type)) %>%
+    ungroup()
+}
