@@ -25,7 +25,7 @@ and **intraductal papillary mucinous neoplasm (IPMN)**.
 
 DMM is a Bayesian Dirichlet-Multinomial model with an **NMF-structured,
 covariate-adjusted concentration**. A complete specification — generative
-process, likelihood, optimisation, and inference — lives in the companion
+process, likelihood, optimisation, and inference are in the companion
 repository:
 
 > 📦 **[dmm-model →](https://github.com/TusarBiomed/Bulk-RNA-seq-deconvolutio)** — full
@@ -133,7 +133,7 @@ DESeq2 on **96 %** of up-genes and **97 %** of down-genes.
 identity line. DMM reproduces DESeq2's effect sizes **without ever seeing
 the per-cell-type counts**.*
 
-![ROC — monocytes (DMM)](figures/roc_mono.pdf)
+![ROC — monocytes (DMM)](roc_mono.pdf)
 *AUC = 0.973 on monocytes.*
 
 ### Low-density neutrophils (PDAC vs IPMN)
@@ -184,7 +184,7 @@ unfavourable.
   NMF factorisation is what allows it to do so without collapsing to
   CARseq-style conservatism.
 
-![ROC — neutrophils (DMM)](figures/roc_neu.pdf)
+![ROC — neutrophils (DMM)](roc_neu.pdf)
 *AUC = 0.86 on LDN. A realistic ceiling for a transcriptionally
 heterogeneous, low-abundance population.*
 
