@@ -23,13 +23,19 @@ and **intraductal papillary mucinous neoplasm (IPMN)**.
 
 ## Model
 
-DMM is a Bayesian Dirichlet-Multinomial model with an **NMF-structured,
+DMM is a Bayesian based Dirichlet-Multinomial model with an **NMF-structured,
 covariate-adjusted concentration**. A complete specification — generative
 process, likelihood, optimisation, and inference are in the companion
 repository:
 
-> 📦 **[dmm-model →](https://github.com/TusarBiomed/Bulk-RNA-seq-deconvolutio)** — full
+> 📦 **[dmm-model →](https://github.com/TusarBiomed/Bulk-RNA-seq-deconvolution)** — full
 > mathematical specification, implementation, and simulation studies.
+
+> ⚠️ **Limitations.** The Delta method was not used to approximate the
+> variance across parameters. The bootstrap-based likelihood ratio test
+> was also not applied for statistical inference. This study should therefore
+> be regarded as a **preliminary benchmark** of DMM. A fuller analysis
+> with these inference refinements is planned.
 
 ---
 
