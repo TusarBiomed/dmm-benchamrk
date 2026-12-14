@@ -220,10 +220,9 @@ heterogeneous, low-abundance population.*
 
 <!-- ![Cell-type proportions](figures/cell-proportions.png) -->
 
-*Stacked proportion bars per sample: true (simulated) proportions, DMM,
-EpiDISH, and LRCDE. DMM closely tracks the true Dirichlet(1,1) proportions,
-whereas EpiDISH and LRCDE — which use only the reference profile and no
-disease covariate — drift more across samples.*
+The DMM closely tracks with the true Dirichlet(1,1) proportions.
+Otherhand EpiDISH and LRCDE, which use only the reference profile and no
+disease covariate — drift more across samples.
 
 <!-- 
 See `figures/cell-proportions.pdf` for the full 2×2 panel.
